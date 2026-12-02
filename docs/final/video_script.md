@@ -156,24 +156,24 @@ NOTE: If a notice does not appear, do not stop. Record the demo again after the 
 
 *Speakers: Preyansh (operates the screen and does not speak), Siya (speaks)*
 
-**Answer key C: the ten conversation questions (D).** D asks all questions in a conversation, also the money facts.
+**Answer key C: the ten conversation questions (D).** D asks all questions in a conversation, also the money facts. This person is steady and moderate. Thus, the three scores stay near each other, and there is no mismatch. The demo shows only the contradiction.
 
 | Topic of the question | Type this answer |
 |---|---|
-| The first question (any topic) | My friends would say I am bold. I have no debt at all, so I can take big risks. |
+| The first question (any topic) | My friends would say I take some risk, but I am careful. I have no debt at all. |
 | Debt payments (also when the app asks again) | Actually, about a third of my pay goes to my car loan and credit cards. |
-| When you need the money | I will not need this money for about 25 years. It is for retirement. |
-| Emergency savings | I have about eight months of expenses in savings. |
-| How steady the income is | Very steady. I have a fixed salary. |
-| People who depend on your income | No. Nobody depends on my income. |
-| Risk that you like | I want the highest growth. Big losses on the way do not scare me. |
-| A loss or a market drop | I would panic and sell everything right away. |
+| When you need the money | I will not need this money for about 15 years. |
+| Emergency savings (also when the app asks again) | I have about four months of expenses in savings. |
+| How steady the income is | Steady. I have a salary. |
+| People who depend on your income | One. My partner depends on my income. |
+| Risk that you like | I am okay with some ups and downs for growth, but I do not take big risks. |
+| A loss or a market drop | I would feel nervous, but I would hold and wait for it to recover. I would not buy more. |
 
-Expected order: 1 = a friend describes you, 2 = a 20% drop in one month, 3 = how often you check your account, 4 = a 25% drop for one year, 5 = debt payments, 6 = debt payments again (with the label **Follow-up**), 7 = a scale from 0 to 10, 8 = when you need the money, 9 = emergency savings, 10 = how steady the income is.
+Expected order: 1 = a friend describes you, 2 = a 20% drop in one month, 3 = debt payments, 4 = debt payments again (with the label **Follow-up**), 5 = when you need the money, 6 = a scale from 0 to 10, 7 = how often you check your account, 8 = emergency savings, 9 = emergency savings again, 10 = how steady the income is.
 
-Expected notices: **Mismatch** after answer 1. **Contradiction** about debt payments after answer 5. The **Follow-up** label is on question 6.
+Expected notices: **Contradiction** about debt payments after answer 3. The **Follow-up** label is on question 4. There is no mismatch notice.
 
-Expected result: final band 1. Capacity band 4, willingness band 5, behavior band 1.
+Expected result: final band 3. Capacity band 3, willingness band 4, behavior band 4.
 
 1. Show the `?demo=D` tab.
 2. Click **Start the demo**.
@@ -181,15 +181,15 @@ Expected result: final band 1. Capacity band 4, willingness band 5, behavior ban
 
    > This is the AI interviewer that our 21 classmates used. We call it D. D is different from CWF because D gets the money facts from the conversation.
 
-4. Type the answers to questions 1 to 4 (answer key C). In answer 1, I say that I have no debt.
-5. Point to the live view. Willingness is band 5, and behavior is band 1.
-6. Type the answer to question 5 (answer key C).
-7. Point to the **Contradiction** notice and to the **Follow-up** label on question 6.
-8. Siya says:
+4. Type the answers to questions 1 and 2 (answer key C). In answer 1, I say that I have no debt.
+5. Type the answer to question 3 (answer key C).
+6. Point to the **Contradiction** notice and to the **Follow-up** label on question 4.
+7. Siya says:
 
    > First I said that I have no debt. Now I say that a third of my pay goes to debt. The app finds the contradiction. It asks a neutral question again. It does not guess.
 
-9. Type the answers to questions 6 to 10 (answer key C).
+8. Type the answers to questions 4 to 10 (answer key C).
+9. Point to the live view. The three scores are near each other. Thus, there is no mismatch.
 10. Siya says:
 
     > D finds 86 to 92 percent of the contradictions that we added in the tests. CWF cannot do this for a money fact. Like all forms, CWF accepts the selected fact as correct. We chose this trade-off.
@@ -199,6 +199,8 @@ Expected result: final band 1. Capacity band 4, willingness band 5, behavior ban
 11. Show the result page for a short time.
 
 NOTE: If the app does not ask about debt payments before question 7, add the debt answer to your answer to question 7.
+
+NOTE: If a mismatch notice appears in D, the extractor gave a higher score than expected. Continue. Do not point to it.
 
 ## 4. Slide 2: results against the baseline (5:15 to 6:30)
 
@@ -251,6 +253,6 @@ Make sure that the video shows these items (`plan.md`, P7):
 
 - [ ] One CWF session and one D session (`?demo=CWF` and `?demo=D`)
 - [ ] The final band and the three scores
-- [ ] The live view, a mismatch notice and a contradiction notice (CWF and D), and the follow-up question from D
+- [ ] The live view, a mismatch notice (CWF), a contradiction notice (CWF and D), and the follow-up question from D
 - [ ] The sentence "This is a research profile. It is not investment advice."
 - [ ] A length of 8 to 10 minutes

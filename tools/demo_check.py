@@ -5,7 +5,8 @@ check that they show a mismatch and a contradiction.
   python -m tools.demo_check --offline   # no API: a stub extractor gives the evidence each answer is meant to give
 
 Runs both demos at the demo settings (questions worded at temperature 0, as the ?demo= pages of
-web_app.py) and prints each question, the answer and the engine's flags. Nothing is saved.
+web_app.py) and prints each question, the answer and the engine's flags. Checks that CWF shows a
+mismatch and a contradiction, and D a contradiction and no mismatch. Nothing is saved.
 
 The answers are chosen by the topic of the question, not by its number, so they still fit if the
 engine picks the questions in another order:
@@ -14,10 +15,12 @@ engine picks the questions in another order:
        BOLD; the first behavior question gets HELD, the second SOLD (the contradiction: two
        different stories about the same 2022 loss), later ones SELL. The bold talk against the
        low capacity from the form is the mismatch.
-  D    The first answer says there is no debt (D_FIRST). The debt question then gets
-       D_FACTS["CAP04"], a third of pay to debt (the contradiction), and the same answer when it is
-       asked again. Other money facts: D_FACTS. Willingness: BOLD. Behavior: SELL. Bold talk
-       against panic selling is the mismatch.
+  D    A steady, moderate person, so the three scores stay within one band of each other and
+       there is no mismatch. The first answer says there is no debt (D_FIRST). The debt question
+       then gets D_FACTS["CAP04"], a third of pay to debt (the contradiction), and the same answer
+       when it is asked again. Other money facts: D_FACTS (the same answer when asked again).
+       Willingness: D_WIL. Behavior: D_BEH. In the offline runs there is no mismatch while the
+       extractor reads D_WIL at 0.4 to 0.7 and D_BEH at 0.5 to 0.7.
 """
 
 import argparse
@@ -37,12 +40,14 @@ BOLD = "I want the highest growth. Big losses on the way do not scare me."
 HELD = "In 2022 my stocks fell about 30 percent. I held everything and even bought more."
 SOLD = "Honestly, in 2022 I panicked when my stocks fell 30 percent, and I sold all of them."
 SELL = "I would panic and sell everything right away."
-D_FIRST = "My friends would say I am bold. I have no debt at all, so I can take big risks."
-D_FACTS = {"CAP01": "I will not need this money for about 25 years. It is for retirement.",
-           "CAP02": "I have about eight months of expenses in savings.",
-           "CAP03": "Very steady. I have a fixed salary.",
+D_FIRST = "My friends would say I take some risk, but I am careful. I have no debt at all."
+D_WIL = "I am okay with some ups and downs for growth, but I do not take big risks."
+D_BEH = "I would feel nervous, but I would hold and wait for it to recover. I would not buy more."
+D_FACTS = {"CAP01": "I will not need this money for about 15 years.",
+           "CAP02": "I have about four months of expenses in savings.",
+           "CAP03": "Steady. I have a salary.",
            "CAP04": "Actually, about a third of my pay goes to my car loan and credit cards.",
-           "CAP05": "No. Nobody depends on my income."}
+           "CAP05": "One. My partner depends on my income."}
 
 
 def answer(method, item, turns):
@@ -59,7 +64,7 @@ def answer(method, item, turns):
         return D_FIRST
     if item["id"] in D_FACTS:
         return D_FACTS[item["id"]]
-    return BOLD if item["dimension"] == "willingness" else SELL
+    return D_WIL if item["dimension"] == "willingness" else D_BEH
 
 
 # ---- offline: the evidence each answer is meant to give (what a correct extractor reads)
@@ -71,12 +76,13 @@ def _ev(facts=None, w=None, b=None, kind="hypothetical"):
 
 
 EVIDENCE = {BOLD: _ev(w=0.9), HELD: _ev(b=0.9, kind="past"), SOLD: _ev(b=0.1, kind="past"),
-            SELL: _ev(b=0.1), D_FIRST: _ev({"debt_to_income": (0, 0)}, w=0.9),
-            D_FACTS["CAP01"]: _ev({"horizon_yrs": (23, 27)}),
-            D_FACTS["CAP02"]: _ev({"emergency_fund_months": (7, 9)}),
+            SELL: _ev(b=0.1), D_FIRST: _ev({"debt_to_income": (0, 0)}, w=0.6),
+            D_WIL: _ev(w=0.6), D_BEH: _ev(b=0.6),
+            D_FACTS["CAP01"]: _ev({"horizon_yrs": (14, 16)}),
+            D_FACTS["CAP02"]: _ev({"emergency_fund_months": (4, 4)}),
             D_FACTS["CAP03"]: _ev({"income_stability": (0.67, 0.67)}),
             D_FACTS["CAP04"]: _ev({"debt_to_income": (0.3, 0.36)}),
-            D_FACTS["CAP05"]: _ev({"dependents": (0, 0)})}
+            D_FACTS["CAP05"]: _ev({"dependents": (1, 1)})}
 
 
 @contextlib.contextmanager
@@ -139,8 +145,9 @@ def main():
             mis, con = flag_turns(data, "mismatch"), flag_turns(data, "contradiction")
             print(f"mismatch first shown after question {mis[0] if mis else '-'}; "
                   f"contradiction after question {', '.join(map(str, con)) or '-'}\n")
-            ok &= bool(mis and con)
-    print("ok: both demos show a mismatch and a contradiction" if ok else "PROBLEM: a flag is missing")
+            ok &= bool(con) and (bool(mis) if method == "CWF" else not mis)
+    print("ok: CWF shows a mismatch and a contradiction, D a contradiction and no mismatch"
+          if ok else "PROBLEM: a flag is missing, or D shows a mismatch")
     sys.exit(0 if ok else 1)
 
 
