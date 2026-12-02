@@ -389,14 +389,16 @@ def mentions(turn, fact):
     return fact in ev.get("facts", {})
 
 
-def clarify(llm, key, setting, item, turns):
-    """Method D: word a question that re-asks one fact. Falls back to the bank wording."""
+def clarify(llm, key, setting, item, turns, temperature=None):
+    """Method D: word a question that re-asks one fact. Falls back to the bank wording.
+    temperature: None uses C.INTERVIEWER_TEMPERATURE. The video demo passes 0 (live_session.py)."""
     fact = item["fact"]
     quotes = [t["a"] for t in turns if t["item"] == item["id"] or mentions(t, fact)][-3:]
     msgs = [{"role": "system", "content": CLARIFY_SYSTEM},
             {"role": "user", "content": CLARIFY_MESSAGE.format(
                 fact=FACT_TEXT[fact], quotes="\n".join(f'- "{q}"' for q in quotes) or "- (none)")}]
-    r = llm.chat(key, msgs, setting, C.INTERVIEWER_MAX_TOKENS, C.INTERVIEWER_TEMPERATURE)
+    r = llm.chat(key, msgs, setting, C.INTERVIEWER_MAX_TOKENS,
+                 C.INTERVIEWER_TEMPERATURE if temperature is None else temperature)
     obj = extract_json(r["text"])
     q = obj.get("question") if isinstance(obj, dict) else None
     valid = isinstance(q, str) and bool(q.strip())
@@ -404,14 +406,15 @@ def clarify(llm, key, setting, item, turns):
         call_log(r, model=key, valid=valid, retry=False, clarify=True)]
 
 
-def write_question(llm, key, setting, item, turns, last=3):
+def write_question(llm, key, setting, item, turns, last=3, temperature=None):
     """Method DW: word the engine's chosen question from the conversation so far. Falls back
-    to the bank wording."""
+    to the bank wording. temperature: as in clarify."""
     history = "\n".join(f'Interviewer: {t["q"]}\nPerson: {(t["a"] or "")[:400]}' for t in turns[-last:]) or "(this is the first question)"
     system = WRITE_SYSTEM_V2 if C.WRITE_PROMPT_VERSION == 2 else WRITE_SYSTEM
     msgs = [{"role": "system", "content": system},
             {"role": "user", "content": WRITE_MESSAGE.format(history=history, question=item["spoken"])}]
-    r = llm.chat(key, msgs, setting, C.INTERVIEWER_MAX_TOKENS, C.INTERVIEWER_TEMPERATURE)
+    r = llm.chat(key, msgs, setting, C.INTERVIEWER_MAX_TOKENS,
+                 C.INTERVIEWER_TEMPERATURE if temperature is None else temperature)
     obj = extract_json(r["text"])
     q = obj.get("question") if isinstance(obj, dict) else None
     valid = isinstance(q, str) and bool(q.strip())
