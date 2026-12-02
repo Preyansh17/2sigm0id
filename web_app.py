@@ -11,10 +11,13 @@ it. A person who closes the page after part 1 logs in again and continues with p
   streamlit run web_app.py                      # needs BASETEN_API_KEY and STUDY_ACCESS_CODE in .env
   LIVE_MOCK=1 streamlit run web_app.py          # no API key: random readings, for testing
 
-Demo mode (for the video, not part of the study): open the app with ?demo=CWF in the address.
-It asks only for the access code and runs one facts-first interview (method CWF: the money
-facts on a form, then willingness and behavior in conversation). It is saved as DEMO_CWF_*.json.
-The study (A and D, in the order above) does not change.
+Demo mode (for the video, not part of the study): open the app with ?demo=CWF or ?demo=D in the
+address. It asks only for the access code and runs one interview: the facts-first interviewer
+(method CWF: the money facts on a form, then willingness and behavior in conversation) or the
+adaptive interviewer (method D). It is saved as DEMO_CWF_*.json or DEMO_D_*.json. A demo words
+its questions at temperature 0 (live_session.py), shows the scores in the sidebar as they change,
+and shows each contradiction and mismatch under the answer that raised it. The answers for the
+video are in docs/final/video_script.md. The study (A and D, in the order above) does not change.
 
 Answers are saved to live_sessions/ (gitignored) after every answer. The result is a risk
 profile for a study. It is not investment advice.
@@ -29,6 +32,7 @@ import streamlit as st
 import config as C
 import session_store
 from live_session import DIM_NAMES, AForm, CWFInterview, DInterview
+from prompts import band
 from run_bakeoff import load_env, make_llm
 
 load_env()
@@ -43,8 +47,16 @@ PART_HELP = {"A": "Pick one answer for each question.", "D": "Answer each questi
              "CWF": "First pick one answer for each question about your finances. "
                     "Then answer the other questions in your own words."}
 FORM_BANDS = {1: "Very Conservative", 2: "Conservative", 3: "Moderate", 4: "Aggressive", 5: "Very aggressive"}
+DEMO_METHODS = ("CWF", "D")
+# demo notices: the money facts in plain words (a contradiction about anything else is a past loss)
+FACT_WORDS = {"horizon_yrs": "when you need the money", "emergency_fund_months": "your emergency savings",
+              "income_stability": "how steady your income is", "debt_to_income": "your debt payments",
+              "dependents": "the people who depend on you"}
 
-st.set_page_config(page_title="Risk-profile study", page_icon="📋", layout="centered")
+DEMO = st.query_params.get("demo", "").upper()
+DEMO = DEMO if DEMO in DEMO_METHODS else ""
+st.set_page_config(page_title="Risk-profile study", page_icon="📋", layout="centered",
+                   initial_sidebar_state="expanded" if DEMO else "auto")   # a demo shows the live view
 
 if not ACCESS_CODE:
     st.error("STUDY_ACCESS_CODE is not set. The app will not start without it.")
@@ -93,7 +105,7 @@ def new_part(method, pid, position):
     extra = {"study_order": S.order, "position": position, "channel": "web"}
     if method == "D":
         return DInterview(pid, llm(), C.EXPERIMENT_INTERVIEWER, C.EXPERIMENT_INTERVIEWER_REASONING,
-                          BUDGET, extra=extra)
+                          BUDGET, extra={**extra, "demo": True} if S.get("demo") else extra)
     if method == "CWF":
         return CWFInterview(pid, llm(), C.EXPERIMENT_INTERVIEWER, C.EXPERIMENT_INTERVIEWER_REASONING,
                             BUDGET, extra={**extra, "demo": True})
@@ -127,6 +139,8 @@ def form_question(s, item):
 def chat_question(s, text):
     """One conversation question; True once it was answered."""
     st.progress(s.k / s.budget, text=f"Question {s.k + 1} of {s.budget}")
+    if S.get("demo") and s._pending and s._pending["reask"]:
+        st.caption("Follow-up: the assistant asks about this topic again.")
     st.chat_message("assistant").write(text)
     answer = st.chat_input("Type your answer")
     if answer and answer.strip():
@@ -134,6 +148,43 @@ def chat_question(s, text):
             s.answer(answer.strip())
         return True
     return False
+
+
+def notices(turns, i):
+    """Demo only: what the engine flagged after answer i, in plain words. A mismatch is shown
+    only on the answer that started it (the engine flags it again after each later answer)."""
+    out = []
+    for f in turns[i].get("flags_after") or []:
+        if f.startswith("contradiction:"):
+            what = FACT_WORDS.get(f.split(":", 1)[1].split()[0], "a past loss")
+            q = re.search(r"question (\d+)", f)
+            out.append(f"Contradiction: this answer about {what} does not agree with your answer to "
+                       f"question {q.group(1) if q else 'earlier'}.")
+        elif f.startswith("mismatch:") and not (
+                i and any(g.startswith("mismatch:") for g in turns[i - 1].get("flags_after") or [])):
+            out.append("Mismatch: two of your three scores are now likely 2 or more bands apart.")
+    return out
+
+
+def transcript(s, form_turns=False):
+    """The questions and answers so far; in a demo, with the engine's notices."""
+    for i, t in enumerate(s.data["turns"]):
+        if S.get("demo") and t.get("reask"):
+            st.caption("Follow-up: the assistant asks about this topic again.")
+        st.chat_message("assistant").write(t["q"])
+        st.chat_message("user").write(f"*{t['a']}*" if form_turns and t["form"] else t["a"])
+        if S.get("demo"):
+            for n in notices(s.data["turns"], i):
+                st.warning(n, icon="⚠️")
+
+
+def live_view(s):
+    """Demo only: the engine's current scores, so the viewer can see a mismatch form."""
+    with st.sidebar:
+        st.subheader("Live view (demo only)")
+        st.caption("The engine's current estimate after each answer. Score 0 is very careful, 1 is very bold.")
+        for d, v in s.belief.profile().items():
+            st.write(f"**{DIM_NAMES[d].split(' (')[0]}**: band {band(v)} (score {v:.2f})")
 
 
 def show_result(r):
@@ -151,7 +202,6 @@ def show_result(r):
 
 S = st.session_state
 S.setdefault("stage", "login")
-DEMO = st.query_params.get("demo", "").upper() == "CWF"
 
 st.title("Risk-profile study")
 if MOCK:
@@ -159,7 +209,7 @@ if MOCK:
 
 # ---------------------------------------------------------------- login (demo)
 if S.stage == "login" and DEMO:
-    st.write("Demo of the facts-first interviewer. It is not part of the study. Enter the access code.")
+    st.write(f"Demo of the {PART_NAMES[DEMO].lower()}. It is not part of the study. Enter the access code.")
     with st.form("login"):
         code = st.text_input("Access code", type="password")
         ok = st.form_submit_button("Continue")
@@ -167,7 +217,7 @@ if S.stage == "login" and DEMO:
         if not hmac.compare_digest(code.encode(), ACCESS_CODE.encode()):
             st.error("The access code is not correct.")
         else:
-            S.pid, S.order, S.results, S.part, S.demo = DEMO_PID, ["CWF"], {}, 0, True
+            S.pid, S.order, S.results, S.part, S.demo = DEMO_PID, [DEMO], {}, 0, True
             S.stage = "intro"
             st.rerun()
 
@@ -220,18 +270,16 @@ elif S.stage == "part":
     method = S.order[S.part]
     st.subheader(part_title())
 
+    if S.get("demo"):
+        live_view(s)
     if method == "D":
-        for t in s.data["turns"]:
-            st.chat_message("assistant").write(t["q"])
-            st.chat_message("user").write(t["a"])
+        transcript(s)
         with st.spinner("Preparing the next question..."):
             q = s.next_question()
         if q is not None and chat_question(s, q):
             st.rerun()
     elif method == "CWF":
-        for t in s.data["turns"]:   # form answers shown as picked, conversation as chat
-            st.chat_message("assistant").write(t["q"])
-            st.chat_message("user").write(f"*{t['a']}*" if t["form"] else t["a"])
+        transcript(s, form_turns=True)   # form answers shown as picked, conversation as chat
         with st.spinner("Preparing the next question..."):
             q = s.next_question()
         if q is not None and (form_question(s, q) if s.current_is_form else chat_question(s, q)):

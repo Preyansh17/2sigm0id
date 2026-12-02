@@ -6,6 +6,10 @@ re-ask rule, extractor and evidence update. The person's answer replaces the AI 
 no noise is injected. AForm is the default short form (method A), scored by the same engine.
 CWFInterview is the facts-first hybrid (method CWF), for the demo only.
 
+A demo session (extra={"demo": True}, the ?demo= pages of web_app.py) words its questions at
+temperature 0, so the scripted answers in docs/final/video_script.md give the same questions at
+each run. The extractor always runs at temperature 0. A study session is not changed.
+
 Each session is saved to live_sessions/<participant>_<method>_<time>.json after every answer.
 live_sessions/ is in .gitignore: the repo is public, and these files hold real people's answers.
 """
@@ -99,6 +103,7 @@ class DInterview(_Session):
                                                "stop_early": stop_early, "system_calls": [],
                                                **(extra or {})})
         self.llm, self.model, self.setting, self.stop_early = llm, model, setting, stop_early
+        self.temperature = 0.0 if self.data.get("demo") else None   # None: C.INTERVIEWER_TEMPERATURE
         self.pool = M.engine_pool(M.load_bank())
         self.belief = BE.Belief(channel="spoken")
         self.asks, self.unclear = {}, {}
@@ -121,7 +126,8 @@ class DInterview(_Session):
         self.asks[item["id"]] = self.asks.get(item["id"], 0) + 1
         calls, question = [], item["spoken"]
         if reask:
-            question, calls = M.clarify(self.llm, self.model, self.setting, item, self.data["turns"])
+            question, calls = M.clarify(self.llm, self.model, self.setting, item, self.data["turns"],
+                                        temperature=self.temperature)
         self._pending = {"info": info, "reask": reask, "calls": calls,
                          "before": band_state(self.belief), "profile_before": self.belief.profile()}
         self.current = (question, item)
@@ -168,6 +174,7 @@ class CWFInterview(_Session):
                                                "stop_early": stop_early, "system_calls": [],
                                                **(extra or {})})
         self.llm, self.model, self.setting, self.stop_early = llm, model, setting, stop_early
+        self.temperature = 0.0 if self.data.get("demo") else None
         self.pool = M.engine_pool(M.load_bank())
         self.belief = BE.Belief(channel="spoken")
         self.belief.form_dims = M.HYBRID_FORM_DIMS
@@ -204,9 +211,11 @@ class CWFInterview(_Session):
         if self.is_form(item):
             question = item["text"]
         elif reask:
-            question, calls = M.clarify(self.llm, self.model, self.setting, item, self.talk_turns())
+            question, calls = M.clarify(self.llm, self.model, self.setting, item, self.talk_turns(),
+                                        temperature=self.temperature)
         else:
-            question, calls = M.write_question(self.llm, self.model, self.setting, item, self.talk_turns())
+            question, calls = M.write_question(self.llm, self.model, self.setting, item, self.talk_turns(),
+                                               temperature=self.temperature)
         self._pending = {"info": info, "reask": reask, "calls": calls,
                          "before": band_state(self.belief), "profile_before": self.belief.profile()}
         self.current = (question, item)

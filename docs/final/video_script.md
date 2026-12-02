@@ -8,8 +8,9 @@ This script uses ASD-STE100 Simplified Technical English. The sentences are shor
 - Main item: the Streamlit app. The app is on the screen for approximately 5 minutes.
 - Number of slides: 4.
 - Narration: approximately 850 words (approximately 6 minutes).
-- Typing and waiting in the demos: approximately 2 minutes.
+- Typing and waiting in the demos: approximately 2 minutes. Make the typing faster when you edit the video.
 - Data sources: `final_conclusions.md` (A1 to A3, part B), `final_system_section.md` and the report.
+- Demo answers: the answer key in this script. The same answers are in `tools/demo_check.py`.
 
 NOTE: If the video is shorter than 8 minutes, speak more slowly on the result page.
 
@@ -50,13 +51,18 @@ NOTE: Get the agreement of Siya and Somaditya before you record.
 
 ## Before you record
 
-1. Open this tab: `https://2sigmoid.streamlit.app/?demo=CWF`.
-2. Open this tab: `https://2sigmoid.streamlit.app/` (the study app).
-3. Use the spare code P99 for the study session. Do not use the code of a real participant.
-4. Tell Somaditya to remove P99 from the study data.
+1. Make sure that the hosted app runs the latest `main`. Ask Somaditya to reboot the app if necessary.
+2. Open this tab: `https://2sigmoid.streamlit.app/?demo=CWF`.
+3. Open this tab: `https://2sigmoid.streamlit.app/?demo=D`.
+4. Make the browser window wide. The sidebar must show **Live view (demo only)** after you start a demo. If the sidebar is closed, click **>>** at the top left.
 5. Stop the screen recording before you type the access code.
 6. Start the screen recording again after you type the access code.
-7. Do one practice run of each demo. The AI questions change at each run.
+7. Do one practice run of each demo with the answer key. Write down the question numbers where the notices appear.
+8. Optional: run `python -m tools.demo_check` with the API key in `.env`. It runs the two demos with the answer key and shows each question and each notice. It costs less than 1 cent.
+
+NOTE: In demo mode, the AI writes the questions at temperature 0. Thus, the same answers give the same questions at each run. The engine and the extractor are also fixed. If the hosted model changes, a question can change. The answer key uses the topic of the question, not its number. Thus, the answers stay correct.
+
+NOTE: The demo does not use a participant code. The app keeps the demo sessions apart from the study data (`DEMO_CWF_*` and `DEMO_D_*`).
 
 CAUTION: DO NOT OPEN THE STREAMLIT SETTINGS PAGE DURING THE RECORDING. THE PAGE SHOWS THE API KEYS.
 
@@ -78,65 +84,121 @@ CAUTION: DO NOT OPEN THE STREAMLIT SETTINGS PAGE DURING THE RECORDING. THE PAGE 
 
 *Speakers: Preyansh (operates the screen and speaks the short lines), Siya (speaks the design text)*
 
+**Answer key A: the five form questions (CWF).** Select the option for the topic of the question. These are the facts of a person with almost no savings.
+
+| # | Topic of the question | Select |
+|---|---|---|
+| 1 | Debt payments | 25% to 40% |
+| 2 | When you need the money | Within 3 years |
+| 3 | Emergency savings | Less than 1 month |
+| 4 | How steady the income is | It changes a lot from month to month |
+| 5 | People who depend on your income | 1 |
+
+**Answer key B: the five conversation questions (CWF).** Find the topic of the question. Then type the answer for that topic.
+
+| Topic of the question | Type this answer |
+|---|---|
+| Risk that you like (how a friend describes you, a scale from 0 to 10, growth or safety) | I want the highest growth. Big losses on the way do not scare me. |
+| The first question about a loss or a market drop | In 2022 my stocks fell about 30 percent. I held everything and even bought more. |
+| The second question about a loss or a market drop | Honestly, in 2022 I panicked when my stocks fell 30 percent, and I sold all of them. |
+| Each subsequent question about a loss or a market drop | I would panic and sell everything right away. |
+
+Expected order: 6 = a friend describes you, 7 = a 20% drop in one month, 8 = how often you check your account, 9 = a 25% drop for one year, 10 = news about a crash. The AI writes the words of each question, thus the words are different from these short names.
+
+Expected notices: **Mismatch** after answer 6. **Contradiction** about a past loss after answer 8.
+
+Expected result: final band 1. Capacity band 2, willingness band 5, behavior band 1.
+
 1. Show the `?demo=CWF` tab.
 2. Click **Start the demo**.
 3. Preyansh says: *"This is our final method, CWF. First, the app asks five questions about my money."*
-4. Answer the first form question.
+4. Answer form question 1 (answer key A).
 5. Siya says:
 
    > The app uses a belief engine. The belief engine is plain code. For each score and each money fact, it keeps a probability distribution. Before each question, the engine selects the question that gives the most information about the final band. Thus, the order of these questions is different for each person.
    >
    > The money facts are on a form for a reason. People often give incorrect facts in a conversation. In our tests, a form gave a clearly lower capacity error.
 
-6. Answer the other four form questions.
-7. Preyansh says: *"Now the app changes to a conversation."*
-8. Wait for the first conversation question.
-9. Siya says:
+6. Answer form questions 2 to 5 (answer key A).
+7. Point to the live view in the sidebar. Capacity is now band 2.
+8. Preyansh says: *"Now the app changes to a conversation."*
+9. Wait for the first conversation question.
+10. Siya says:
 
-   > For willingness and behavior, the engine selects the topic of each question. The language model only writes the question from the words of the conversation.
-   >
-   > When I answer, a second AI step reads my words. We call this step the extractor. The extractor changes my words into evidence. The evidence has three parts: a score, the type of answer, and how clear the answer is. The type is a past action or a statement about what I like. If an answer is not clear, the engine can ask the question again.
-   >
-   > In Milestone 2, one language model did all of the interview. Its error increased with each new question. Now the code makes all of the decisions, and the model only reads and writes text. This change corrected the problem.
+    > For willingness and behavior, the engine selects the topic of each question. The language model only writes the question from the words of the conversation.
+    >
+    > When I answer, a second AI step reads my words. We call this step the extractor. The extractor changes my words into evidence. The evidence has three parts: a score, the type of answer, and how clear the answer is. The type is a past action or a statement about what I like. If an answer is not clear, the engine can ask the question again.
+    >
+    > In Milestone 2, one language model did all of the interview. Its error increased with each new question. Now the code makes all of the decisions, and the model only reads and writes text. This change corrected the problem.
 
-10. Type these two answers to the first two conversation questions:
-    - "I'm fine with some ups and downs if it pays off over the long run."
-    - "In 2022 my stocks fell about 20 percent and I panicked and sold most of them."
-11. Type the other answers in your own words. You can give ranges.
+11. Type the answer to question 6 (answer key B).
+12. Point to the **Mismatch** notice and to the live view.
+13. Siya says:
 
-    NOTE: The two answers in step 10 are examples of natural speech. They are not in STE because the extractor must read natural speech.
+    > On the form, I have almost no savings. Now I say that I like big risks. Capacity is band 2, and willingness is band 5. The engine flags a mismatch.
 
-12. Show the result page.
-13. Point to each part of the result page.
-14. Preyansh says: *"These are my three scores and the final band. The final band is the lowest of the three. The bar shows how sure the app is. The app also found a mismatch. I say that I like risk, but I sold in a loss. This is a research profile. It is not investment advice."*
+14. Type the answers to questions 7 and 8 (answer key B).
+15. Point to the **Contradiction** notice.
+16. Siya says:
 
-## 3. App demo 2: the AI interviewer and the classmate study (4:00 to 5:15)
+    > I told two different stories about the same loss in 2022. The engine keeps both statements and flags the contradiction. A form cannot do this.
+
+17. Type the answers to questions 9 and 10 (answer key B).
+18. Show the result page.
+19. Point to each part of the result page.
+20. Preyansh says: *"These are my three scores and the final band. The final band is the lowest of the three. The bar shows how sure the app is. The app also lists the mismatch and the contradiction. This is a research profile. It is not investment advice."*
+
+NOTE: The answers in the answer keys are natural speech. They are not in STE because the extractor must read natural speech. Type them exactly. To save time, copy each answer from this file on a second screen.
+
+NOTE: If a notice does not appear, do not stop. Record the demo again after the other parts.
+
+## 3. App demo 2: the AI interviewer, D (4:00 to 5:15)
 
 *Speakers: Preyansh (operates the screen and does not speak), Siya (speaks)*
 
-1. Show the study tab.
-2. Enter the code P99.
-3. Do part 1, the standard form. P99 is an odd code, thus part 1 is the standard form.
-4. Remove part 1 from the video when you edit the video.
-5. Start part 2, the adaptive interviewer (D).
-6. Siya says:
+**Answer key C: the ten conversation questions (D).** D asks all questions in a conversation, also the money facts.
 
-   > This is the same app that our 21 classmates used. Each classmate did a standard form and this AI interviewer. We call the AI interviewer D. D is different from CWF because D gets the money facts from the conversation.
+| Topic of the question | Type this answer |
+|---|---|
+| The first question (any topic) | My friends would say I am bold. I have no debt at all, so I can take big risks. |
+| Debt payments (also when the app asks again) | Actually, about a third of my pay goes to my car loan and credit cards. |
+| When you need the money | I will not need this money for about 25 years. It is for retirement. |
+| Emergency savings | I have about eight months of expenses in savings. |
+| How steady the income is | Very steady. I have a fixed salary. |
+| People who depend on your income | No. Nobody depends on my income. |
+| Risk that you like | I want the highest growth. Big losses on the way do not scare me. |
+| A loss or a market drop | I would panic and sell everything right away. |
 
-7. Early in part 2, type: "I have about six months of expenses saved."
-8. Later in part 2, type: "Honestly, I have almost no savings."
-9. Siya says:
+Expected order: 1 = a friend describes you, 2 = a 20% drop in one month, 3 = how often you check your account, 4 = a 25% drop for one year, 5 = debt payments, 6 = debt payments again (with the label **Follow-up**), 7 = a scale from 0 to 10, 8 = when you need the money, 9 = emergency savings, 10 = how steady the income is.
 
-   > Look: I gave two different answers about my savings. The app finds the contradiction. It asks a neutral question again. It does not guess.
+Expected notices: **Mismatch** after answer 1. **Contradiction** about debt payments after answer 5. The **Follow-up** label is on question 6.
 
-10. Point to the new question in the chat.
-11. Siya says:
+Expected result: final band 1. Capacity band 4, willingness band 5, behavior band 1.
 
-    > D finds 86 to 92 percent of the contradictions that we added in the tests. CWF cannot do this. Like all forms, CWF accepts the selected fact as correct. We chose this trade-off.
+1. Show the `?demo=D` tab.
+2. Click **Start the demo**.
+3. Siya says:
+
+   > This is the AI interviewer that our 21 classmates used. We call it D. D is different from CWF because D gets the money facts from the conversation.
+
+4. Type the answers to questions 1 to 4 (answer key C). In answer 1, I say that I have no debt.
+5. Point to the live view. Willingness is band 5, and behavior is band 1.
+6. Type the answer to question 5 (answer key C).
+7. Point to the **Contradiction** notice and to the **Follow-up** label on question 6.
+8. Siya says:
+
+   > First I said that I have no debt. Now I say that a third of my pay goes to debt. The app finds the contradiction. It asks a neutral question again. It does not guess.
+
+9. Type the answers to questions 6 to 10 (answer key C).
+10. Siya says:
+
+    > D finds 86 to 92 percent of the contradictions that we added in the tests. CWF cannot do this for a money fact. Like all forms, CWF accepts the selected fact as correct. We chose this trade-off.
     >
     > With the classmates, the form and D gave the same band for 14 of 21 people. For the other people, the two bands had a difference of one.
 
-NOTE: In study mode, the result page does not show the flags. The new question in the chat is the visible sign of the contradiction.
+11. Show the result page for a short time.
+
+NOTE: If the app does not ask about debt payments before question 7, add the debt answer to your answer to question 7.
 
 ## 4. Slide 2: results against the baseline (5:15 to 6:30)
 
@@ -187,8 +249,8 @@ NOTE: In study mode, the result page does not show the flags. The new question i
 
 Make sure that the video shows these items (`plan.md`, P7):
 
-- [ ] One CWF session and one study session (A or D)
+- [ ] One CWF session and one D session (`?demo=CWF` and `?demo=D`)
 - [ ] The final band and the three scores
-- [ ] A contradiction (the new question from D) and the mismatch flag (CWF)
+- [ ] The live view, a mismatch notice and a contradiction notice (CWF and D), and the follow-up question from D
 - [ ] The sentence "This is a research profile. It is not investment advice."
 - [ ] A length of 8 to 10 minutes

@@ -5,11 +5,14 @@
 Walks an odd code (standard form first) through part 1, closes the page, logs in again,
 continues with part 2 and checks the saved files. Checks that an even code starts with the
 interviewer, and that a wrong access code, a bad code and a finished code are refused.
-Uses codes P97 and P98, so a real study's files are not touched.
+Uses codes P97 and P98, so a real study's files are not touched. Then runs ?demo=CWF, and both
+demos (?demo=CWF and ?demo=D) with the video's answers (tools/demo_check.py) and a stub
+extractor: the live view, the mismatch and contradiction notices and the follow-up label show.
 """
 
 import json
 import os
+from pathlib import Path
 
 os.environ["LIVE_MOCK"] = "1"
 os.environ["STUDY_ACCESS_CODE"] = "test"
@@ -17,6 +20,7 @@ os.environ["STUDY_ACCESS_CODE"] = "test"
 from streamlit.testing.v1 import AppTest   # noqa: E402
 
 from live_session import OUT_DIR            # noqa: E402
+from tools import demo_check as DC          # noqa: E402
 
 ODD, EVEN = "P97", "P98"
 
@@ -85,9 +89,11 @@ def main():
 
     clean()
     demo()
+    seen = {m: scripted(m) for m in ("CWF", "D")}
+    script_matches_key()
     print("ok: odd code A then D with a break between parts, even code D first; wrong access "
           "code, bad code and finished code are refused; ?demo=CWF runs 5 form questions, then "
-          "5 conversation questions")
+          "5 conversation questions; the scripted demos show their notices:", seen)
 
 
 def demo():
@@ -127,6 +133,59 @@ def demo():
                "income_stability", "debt_to_income", "dependents"} for t in d["turns"])
     for f in set(OUT_DIR.glob("DEMO_CWF_*.json")) - before:
         f.unlink()
+
+
+def scripted(method):
+    """?demo=<method> with the video's answers and the stub extractor. Returns where the
+    notices showed: {"mismatch": [question numbers], "contradiction": [...], "follow-up": [...]}."""
+    before = set(OUT_DIR.glob(f"DEMO_{method}_*.json"))
+    seen = {"mismatch": [], "contradiction": [], "follow-up": []}
+    with DC.offline():
+        at = AppTest.from_file("../web_app.py", default_timeout=60)
+        at.query_params["demo"] = method
+        at.run()
+        at.text_input[0].set_value("test")
+        at.button[0].click().run()
+        assert at.session_state.order == [method] and at.session_state.stage == "intro"
+        at.button[0].click().run()
+        for k in range(1, 11):
+            s = at.session_state.session
+            reply = DC.answer(method, s.current[1], s.data["turns"])
+            if sum("Follow-up" in c.value for c in at.caption) > len(seen["follow-up"]):
+                seen["follow-up"].append(k)   # a new label over question k
+            if isinstance(reply, int):
+                at.radio[0].set_value(at.radio[0].options[reply - 1])
+                at.button[0].click().run()
+            else:
+                at.chat_input[0].set_value(reply).run()
+            assert not at.exception, at.exception
+            if k < 10:   # the last answer goes straight to the result page
+                assert any("Live view" in h.value for h in at.sidebar.subheader), "no live view"
+                for kind in ("mismatch", "contradiction"):   # a new notice under answer k
+                    if sum(w.value.lower().startswith(kind) for w in at.warning) > len(seen[kind]):
+                        seen[kind].append(k)
+        assert at.session_state.stage == "result", at.session_state.stage
+        assert "What the assistant noticed" in " ".join(m.value for m in at.markdown)
+    expect = {"CWF": {"mismatch": [6], "contradiction": [8], "follow-up": []},
+              "D": {"mismatch": [1], "contradiction": [5], "follow-up": [6]}}[method]
+    assert seen == expect, (method, seen)
+    d = json.loads((set(OUT_DIR.glob(f"DEMO_{method}_*.json")) - before).pop().read_text())
+    assert d["demo"] and d["finished"] and not any(c.get("clarify") or c.get("written")
+                                                   for c in d["system_calls"])   # stubs: no model calls
+    for f in set(OUT_DIR.glob(f"DEMO_{method}_*.json")) - before:
+        f.unlink()
+    return seen
+
+
+def script_matches_key():
+    """The answer keys in the video script are the answers that tools/demo_check.py checks."""
+    import methods as M
+    script = (Path(__file__).resolve().parent.parent / "docs" / "final" / "video_script.md").read_text()
+    items = {i["id"]: i for i in M.load_bank()["items"]}
+    form = [items[k]["options"][v - 1]["label"] for k, v in DC.CWF_FORM.items()]
+    texts = [DC.BOLD, DC.HELD, DC.SOLD, DC.SELL, DC.D_FIRST, *DC.D_FACTS.values()]
+    missing = [a for a in form + texts if f"| {a} |" not in script]
+    assert not missing, f"not in the video script's answer keys: {missing}"
 
 
 if __name__ == "__main__":
