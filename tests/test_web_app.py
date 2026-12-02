@@ -167,8 +167,9 @@ def scripted(method):
         assert at.session_state.stage == "result", at.session_state.stage
         assert "What the assistant noticed" in " ".join(m.value for m in at.markdown)
     expect = {"CWF": {"mismatch": [6], "contradiction": [8], "follow-up": []},
-              "D": {"mismatch": [1], "contradiction": [5], "follow-up": [6]}}[method]
-    assert seen == expect, (method, seen)
+              "D": {"mismatch": [], "contradiction": [3]}}[method]
+    assert {k: seen[k] for k in expect} == expect, (method, seen)
+    assert method == "CWF" or seen["follow-up"][0] == 4, seen   # D asks about debt again at once
     d = json.loads((set(OUT_DIR.glob(f"DEMO_{method}_*.json")) - before).pop().read_text())
     assert d["demo"] and d["finished"] and not any(c.get("clarify") or c.get("written")
                                                    for c in d["system_calls"])   # stubs: no model calls
@@ -183,7 +184,7 @@ def script_matches_key():
     script = (Path(__file__).resolve().parent.parent / "docs" / "final" / "video_script.md").read_text()
     items = {i["id"]: i for i in M.load_bank()["items"]}
     form = [items[k]["options"][v - 1]["label"] for k, v in DC.CWF_FORM.items()]
-    texts = [DC.BOLD, DC.HELD, DC.SOLD, DC.SELL, DC.D_FIRST, *DC.D_FACTS.values()]
+    texts = [DC.BOLD, DC.HELD, DC.SOLD, DC.SELL, DC.D_FIRST, DC.D_WIL, DC.D_BEH, *DC.D_FACTS.values()]
     missing = [a for a in form + texts if f"| {a} |" not in script]
     assert not missing, f"not in the video script's answer keys: {missing}"
 
